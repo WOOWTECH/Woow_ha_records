@@ -43,23 +43,33 @@ jobs:
     name: test
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ env.PYTHON_VERSION }}
           cache: pip
           cache-dependency-path: requirements_test.txt
 
+      # Under Home Assistant 2026.7.2's own package_constraints.txt, so the
+      # test stack gets the library versions that Home Assistant was released
+      # with. Unconstrained, pip took habluetooth 10.0.x, which dropped the
+      # `recover_adapter` that pytest-homeassistant-custom-component patches,
+      # and every test errored at setup.
       - name: Install test dependencies
-        run: pip install -r requirements_test.txt
+        run: |
+          pip install "homeassistant==2026.7.2"
+          constraints="$(python -c 'import homeassistant, os; print(os.path.join(os.path.dirname(homeassistant.__file__), "package_constraints.txt"))')"
+          pip install -r requirements_test.txt -c "$constraints"
 
       - name: pytest
         run: python -m pytest -q --junitxml=pytest-results.xml
 
       - name: Upload results
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: pytest-results
           path: pytest-results.xml
@@ -69,7 +79,9 @@ jobs:
     name: validate
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       # The official hassfest action accepts no inputs, so this runs the same
       # container the action runs, directly, to reach --skip-plugins. Why the
@@ -88,7 +100,7 @@ jobs:
       # is not required: that repo now marks custom_integrations/ a legacy
       # folder. (#40)
       - name: HACS
-        uses: hacs/action@main
+        uses: hacs/action@1ebf01c408f29afcb6406bd431bc98fd8cbb15aa # main, 2026-06-08 (last release 22.5.0 is from 2022)
         with:
           category: integration
 
@@ -96,12 +108,13 @@ jobs:
     name: lint
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           # ruff runs against the diff, so the base commit has to be present.
           fetch-depth: 0
 
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ env.PYTHON_VERSION }}
 
