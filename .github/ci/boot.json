@@ -1,0 +1,10 @@
+{
+  "domain": "woow_ha_records",
+  "mode": "flow",
+  "answers": {
+    "user": {}
+  },
+  "accept_states": [
+    "loaded"
+  ]
+}
